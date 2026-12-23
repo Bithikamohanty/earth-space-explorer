@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Interactive dashboard of NASA GISTEMP v4 global surface temperature anomalies since 1880.">
+    <title>Global Warming Visualiser | Earth &amp; Space Explorer</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%23e76624'/%3E%3Cpath d='M4 18h24' stroke='%232f9bd0' stroke-width='4'/%3E%3C/svg%3E">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body class="is-loading">
+    <a class="skip-link" href="#main">Skip to dashboard</a>
+
+    <!-- ===================== Header ===================== -->
+    <header class="topbar">
+        <div class="brand">
+            <p class="eyebrow">EARTH &amp; SPACE EXPLORER</p>
+            <h1>GLOBAL WARMING VISUALISER</h1>
+            <p class="subtitle">Understanding Earth's Changing Temperature Since 1880</p>
+        </div>
+
+        <div class="topbar-tools">
+            <p class="data-pill" id="data-pill" role="status">
+                <span class="status-dot" aria-hidden="true"></span>
+                <span id="data-pill-text">Loading NASA GISTEMP data…</span>
+            </p>
+            <div class="unit-toggle" role="group" aria-label="Temperature unit">
+                <button type="button" class="unit-button is-active" data-unit="C" aria-pressed="true">°C</button>
+                <button type="button" class="unit-button" data-unit="F" aria-pressed="false">°F</button>
+            </div>
+        </div>
+    </header>
+
+    <main id="main">
+        <!-- Global error banner (shown only if the core dataset fails) -->
+        <section class="error-banner" id="error-banner" hidden role="alert">
+            <div>
+                <h2>Couldn't load the NASA temperature data</h2>
+                <p id="error-text"></p>
+            </div>
+            <button type="button" class="button" id="retry-button">Try again</button>
+        </section>
+
+        <!-- ===================== Summary statistics ===================== -->
+        <section class="stats" aria-label="Summary statistics" id="stats">
+            <article class="stat-card">
+                <h2 class="stat-label">Latest annual anomaly</h2>
+                <p class="stat-value is-loading" id="stat-latest">&nbsp;</p>
+                <p class="stat-note" id="stat-latest-note">&nbsp;</p>
+            </article>
+            <article class="stat-card">
+                <h2 class="stat-label">Change since 1880</h2>
+                <p class="stat-value is-loading" id="stat-change">&nbsp;</p>
+                <p class="stat-note" id="stat-change-note">&nbsp;</p>
+            </article>
+            <article class="stat-card">
+                <h2 class="stat-label">Warmest year on record</h2>
+                <p class="stat-value is-loading" id="stat-warmest">&nbsp;</p>
+                <p class="stat-note" id="stat-warmest-note">&nbsp;</p>
+            </article>
+            <article class="stat-card">
+                <h2 class="stat-label">Years covered</h2>
+                <p class="stat-value is-loading" id="stat-years">&nbsp;</p>
+                <p class="stat-note" id="stat-years-note">&nbsp;</p>
+            </article>
+        </section>
+
+        <!-- ===================== Dashboard grid ===================== -->
+        <div class="dash">
+
+            <!-- Main anomaly chart + timeline -->
+            <section class="panel panel-main" aria-labelledby="main-title">
+                <header class="panel-head">
+                    <div>
+                        <p class="tag tag-data">Observed data</p>
+                        <h2 id="main-title">Yearly Temperature Anomaly</h2>
+                    </div>
+                    <div class="panel-controls">
+                        <label class="sr-only" for="range-select">Year range</label>
+                        <select id="range-select" class="pill-select">
+                            <option value="1880">Since 1880</option>
+                            <option value="1950">Since 1950</option>
+                            <option value="1980">Since 1980</option>
+                            <option value="2000">Since 2000</option>
+                            <option value="custom">Custom range…</option>
+                        </select>
+                    </div>
+                </header>
+
+                <div class="custom-range" id="custom-range" hidden>
+                    <label>From <select id="range-from" class="pill-select"></select></label>
+                    <label>To <select id="range-to" class="pill-select"></select></label>
+                    <p class="field-hint" id="range-hint" aria-live="polite"></p>
+                </div>
+
+                <div class="readout" aria-live="polite">
+                    <p class="readout-year" id="main-year">&nbsp;</p>
+                    <p class="readout-value" id="main-value">&nbsp;</p>
+                    <p class="readout-unit" id="main-unit">vs 1951–1980 average</p>
+                </div>
+
+                <div class="chart-wrap chart-main">
+                    <canvas id="main-chart" tabindex="0" role="img"
+                        aria-label="Line chart of yearly global temperature anomaly. Use the arrow keys to move between years."></canvas>
+                    <div class="chart-tooltip" id="main-tooltip" hidden></div>
+                    <div class="chart-loading" id="main-loading"><span class="spinner" aria-hidden="true"></span>Loading NASA data…</div>
+                </div>
+
+                <ul class="legend" aria-label="Chart legend">
+                    <li><span class="swatch swatch-warm" aria-hidden="true"></span>Warmer than baseline</li>
+                    <li><span class="swatch swatch-cool" aria-hidden="true"></span>Cooler than baseline</li>
+                    <li>
+                        <label class="legend-toggle">
+                            <input type="checkbox" id="trend-toggle" checked>
+                            <span class="swatch swatch-line" aria-hidden="true"></span>NASA smoothed trend (LOWESS)
+                        </label>
+                    </li>
+                    <li><span class="swatch swatch-base" aria-hidden="true"></span>Baseline period 1951–1980</li>
+                </ul>
+
+                <!-- Timeline animation controls -->
+                <div class="timeline" role="group" aria-label="Timeline animation">
+                    <button type="button" class="button button-play" id="play-button" aria-pressed="false" disabled>
+                        <svg viewBox="0 0 24 24" aria-hidden="true" class="icon-play"><path d="M8 5v14l11-7z"/></svg>
+                        <svg viewBox="0 0 24 24" aria-hidden="true" class="icon-pause"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg>
+                        <span id="play-label">Play</span>
+                    </button>
+                    <button type="button" class="button button-ghost" id="reset-button" disabled>Reset</button>
+                    <label class="timeline-speed">Speed
+                        <select id="speed-select" class="pill-select">
+                            <option value="0.5">0.5×</option>
+                            <option value="1" selected>1×</option>
+                            <option value="2">2×</option>
+                            <option value="4">4×</option>
+                        </select>
+                    </label>
+                    <label class="sr-only" for="scrubber">Timeline position</label>
+                    <input type="range" id="scrubber" class="scrubber" min="1880" max="2025" value="2025" step="1" disabled>
+                </div>
+
+                <details class="data-table" id="data-table">
+                    <summary>View the data as a table</summary>
+                    <div class="table-scroll">
+                        <table>
+                            <caption>Annual global land–ocean temperature anomaly (°C, vs 1951–1980)</caption>
+                            <thead>
+                                <tr><th scope="col">Year</th><th scope="col">Annual anomaly</th><th scope="col">NASA LOWESS trend</th></tr>
+                            </thead>
+                            <tbody id="data-table-body"></tbody>
+                        </table>
+                    </div>
+                </details>
+            </section>
+
+            <!-- Globe: anomaly by latitude band -->
+            <section class="panel panel-globe" aria-labelledby="globe-title">
+                <header class="panel-head">
+                    <div>
+                        <p class="tag tag-data">Observed data</p>
+                        <h2 id="globe-title">Anomaly by Latitude</h2>
+                    </div>
+                    <div class="panel-controls">
+                        <label class="sr-only" for="globe-year">Year shown on globe</label>
+                        <select id="globe-year" class="pill-select"></select>
+                    </div>
+                </header>
+
+                <div class="globe-body">
+                    <div class="globe-wrap">
+                        <canvas id="globe" role="img" aria-label="Rotating globe coloured by latitude-band temperature anomaly"></canvas>
+                        <div class="chart-loading" id="globe-loading"><span class="spinner" aria-hidden="true"></span>Loading…</div>
+                    </div>
+                    <div class="colorbar" aria-hidden="true">
+                        <span class="colorbar-unit" id="colorbar-unit">°C</span>
+                        <div class="colorbar-ramp" id="colorbar-ramp"></div>
+                        <ol class="colorbar-ticks" id="colorbar-ticks"></ol>
+                    </div>
+                </div>
+
+                <ol class="band-list" id="band-list" aria-label="Anomaly by latitude band"></ol>
+                <p class="panel-note">Each ring of dots is coloured by NASA's mean for that latitude band (8 zonal bands) — not a gridded map. Drag the globe to spin it.</p>
+            </section>
+
+            <!-- Monthly anomaly -->
+            <section class="panel panel-small" aria-labelledby="monthly-title">
+                <header class="panel-head">
+                    <div>
+                        <p class="tag tag-data">Observed data</p>
+                        <h2 id="monthly-title">Monthly Anomaly</h2>
+                    </div>
+                    <div class="panel-controls">
+                        <label class="sr-only" for="monthly-window">Monthly window</label>
+                        <select id="monthly-window" class="pill-select">
+                            <option value="5">Last 5 years</option>
+                            <option value="10" selected>Last 10 years</option>
+                            <option value="30">Last 30 years</option>
+                            <option value="all">All months</option>
+                        </select>
+                    </div>
+                </header>
+                <div class="readout readout-small" aria-live="polite">
+                    <p class="readout-year" id="monthly-date">&nbsp;</p>
+                    <p class="readout-value" id="monthly-value">&nbsp;</p>
+                    <p class="readout-unit">latest monthly observation</p>
+                </div>
+                <div class="chart-wrap chart-small">
+                    <canvas id="monthly-chart" tabindex="0" role="img"
+                        aria-label="Monthly global temperature anomaly. Use the arrow keys to move between months."></canvas>
+                    <div class="chart-tooltip" id="monthly-tooltip" hidden></div>
+                    <div class="chart-loading"><span class="spinner" aria-hidden="true"></span></div>
+                </div>
+            </section>
+
+            <!-- Rate of warming -->
+            <section class="panel panel-small" aria-labelledby="rate-title">
+                <header class="panel-head">
+                    <div>
+                        <p class="tag tag-derived">Derived from data</p>
+                        <h2 id="rate-title">Rate of Warming</h2>
+                    </div>
+                </header>
+                <div class="readout readout-small" aria-live="polite">
+                    <p class="readout-year" id="rate-year">&nbsp;</p>
+                    <p class="readout-value" id="rate-value">&nbsp;</p>
+                    <p class="readout-unit" id="rate-unit">per decade · 30-year trend</p>
+                </div>
+                <div class="chart-wrap chart-small">
+                    <canvas id="rate-chart" tabindex="0" role="img"
+                        aria-label="Rolling 30-year warming rate. Use the arrow keys to move between years."></canvas>
+                    <div class="chart-tooltip" id="rate-tooltip" hidden></div>
+                    <div class="chart-loading"><span class="spinner" aria-hidden="true"></span></div>
+                </div>
+                <p class="panel-note">Slope of a straight-line fit to the 30 years ending in each year.</p>
+            </section>
+
+            <!-- Hemispheres -->
+            <section class="panel panel-small" aria-labelledby="hemi-title">
+                <header class="panel-head">
+                    <div>
+                        <p class="tag tag-data">Observed data</p>
+                        <h2 id="hemi-title">Northern vs Southern Hemisphere</h2>
+                    </div>
+                </header>
+                <div class="readout readout-split" aria-live="polite">
+                    <div>
+                        <p class="readout-label"><span class="swatch swatch-nh" aria-hidden="true"></span>North</p>
+                        <p class="readout-value" id="hemi-nh">&nbsp;</p>
+                    </div>
+                    <div>
+                        <p class="readout-label"><span class="swatch swatch-sh" aria-hidden="true"></span>South</p>
+                        <p class="readout-value" id="hemi-sh">&nbsp;</p>
+                    </div>
+                    <p class="readout-unit" id="hemi-year">&nbsp;</p>
+                </div>
+                <div class="chart-wrap chart-small">
+                    <canvas id="hemi-chart" tabindex="0" role="img"
+                        aria-label="Northern and Southern Hemisphere temperature anomalies. Use the arrow keys to move between years."></canvas>
+                    <div class="chart-tooltip" id="hemi-tooltip" hidden></div>
+                    <div class="chart-loading"><span class="spinner" aria-hidden="true"></span></div>
+                </div>
+            </section>
+
+            <!-- Warming stripes -->
+            <section class="panel panel-wide" aria-labelledby="stripes-title">
+                <header class="panel-head">
+                    <div>
+                        <p class="tag tag-data">Observed data</p>
+                        <h2 id="stripes-title">Warming Stripes</h2>
+                    </div>
+                    <p class="panel-sub" id="stripes-sub">One stripe per year</p>
+                </header>
+                <div class="stripes-wrap">
+                    <div class="stripes" id="stripes" role="group" aria-label="Warming stripes, one per year. Select a stripe to explore that year."></div>
+                    <div class="chart-tooltip" id="stripes-tooltip" hidden></div>
+                    <div class="chart-loading"><span class="spinner" aria-hidden="true"></span></div>
+                </div>
+                <div class="stripes-axis" id="stripes-axis" aria-hidden="true"></div>
+                <div class="stripes-legend">
+                    <span>Cooler than baseline</span>
+                    <div class="stripes-legend-bar" id="stripes-legend-bar" aria-hidden="true">
+                        <span class="legend-min" id="stripes-min"></span>
+                        <span class="legend-mid">0</span>
+                        <span class="legend-max" id="stripes-max"></span>
+                    </div>
+                    <span>Warmer than baseline</span>
+                </div>
+            </section>
+
+            <!-- Year explorer -->
+            <section class="panel panel-explorer" aria-labelledby="explorer-title" id="explorer">
+                <header class="panel-head">
+                    <div>
+                        <p class="tag tag-data">Observed data</p>
+                        <h2 id="explorer-title">Explore a Year</h2>
+                    </div>
+                    <div class="year-picker">
+                        <button type="button" class="icon-button" id="year-prev" aria-label="Previous year">‹</button>
+                        <label class="sr-only" for="year-input">Year</label>
+                        <input type="number" id="year-input" class="year-input" inputmode="numeric" min="1880" max="2025" value="2025">
+                        <button type="button" class="icon-button" id="year-next" aria-label="Next year">›</button>
+                    </div>
+                </header>
+
+                <label class="sr-only" for="year-slider">Choose a year</label>
+                <input type="range" id="year-slider" class="year-slider" min="1880" max="2025" value="2025" step="1">
+
+                <div class="explorer-body">
+                    <div class="explorer-hero" id="explorer-hero">
+                        <p class="explorer-year" id="ex-year">&nbsp;</p>
+                        <p class="explorer-value" id="ex-value">&nbsp;</p>
+                        <p class="explorer-text" id="ex-text">&nbsp;</p>
+                    </div>
+                    <dl class="explorer-facts">
+                        <div><dt>Rank</dt><dd id="ex-rank">—</dd></div>
+                        <div><dt>vs previous year</dt><dd id="ex-prev">—</dd></div>
+                        <div><dt>Decade average</dt><dd id="ex-decade">—</dd></div>
+                        <div><dt>vs 1880–1899 average</dt><dd id="ex-early">—</dd></div>
+                        <div><dt>Northern Hemisphere</dt><dd id="ex-nh">—</dd></div>
+                        <div><dt>Southern Hemisphere</dt><dd id="ex-sh">—</dd></div>
+                    </dl>
+                </div>
+
+                <h3 class="months-title">Monthly anomalies in <span id="ex-months-year">—</span></h3>
+                <div class="month-bars" id="month-bars" role="list"></div>
+            </section>
+
+            <!-- Educational section -->
+            <section class="panel panel-learn" aria-labelledby="learn-title" id="learn">
+                <header class="panel-head">
+                    <div>
+                        <p class="tag tag-explainer">Explainer — not data</p>
+                        <h2 id="learn-title">Reading the Data</h2>
+                    </div>
+                </header>
+                <div class="learn-grid">
+                    <article class="learn-card">
+                        <h3>What is a temperature anomaly?</h3>
+                        <p>An anomaly is how much warmer or cooler a period was than a reference average. A value of +1.0&nbsp;°C means that year was 1&nbsp;°C warmer than the 1951–1980 average, not that Earth was 1&nbsp;°C warm.</p>
+                    </article>
+                    <article class="learn-card">
+                        <h3>Why use a baseline?</h3>
+                        <p>Absolute temperatures vary a lot between nearby places, such as a valley and a hilltop, but their changes move together. Comparing every station with its own long-term average makes the records comparable, so they can be combined into one global value.</p>
+                    </article>
+                    <article class="learn-card">
+                        <h3>Why long-term trends matter</h3>
+                        <p>One hot or cold year says little on its own. Climate is weather averaged over decades, so scientists look at multi-decade trends, like the smoothed line and the 30-year rate above, to see the underlying change.</p>
+                    </article>
+                    <article class="learn-card">
+                        <h3>Warming vs year-to-year variability</h3>
+                        <p>Natural cycles such as El Niño and La Niña push single years up or down by a few tenths of a degree. Global warming is the steady rise underneath those wiggles: no recent cool year is as cold as the warm years of the early 1900s.</p>
+                    </article>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <footer class="footer">
+        <p>
+            Data: <a href="https://data.giss.nasa.gov/gistemp/" target="_blank" rel="noopener noreferrer">NASA GISS Surface Temperature Analysis (GISTEMP v4)</a>,
+            GISTEMP Team, NASA Goddard Institute for Space Studies. Anomalies are relative to the 1951–1980 mean.
+        </p>
+        <p id="footer-snapshot">Snapshot files are bundled unmodified in <code>data/</code> because NASA's server does not allow direct browser requests (no CORS headers).</p>
+        <p>Part of the Earth &amp; Space Explorer portfolio.</p>
+    </footer>
+
+    <script src="script.js"></script>
+</body>
+</html>
