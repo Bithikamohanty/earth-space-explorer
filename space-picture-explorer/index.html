@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Explore NASA's Astronomy Picture of the Day and search the NASA Image and Video Library.">
+    <meta name="referrer" content="strict-origin-when-cross-origin">
+    <title>Space Picture Explorer | Earth &amp; Space Explorer</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='9' fill='%239b87f5'/%3E%3Cellipse cx='16' cy='16' rx='15' ry='5' fill='none' stroke='%234fd1e8' stroke-width='2' transform='rotate(-20 16 16)'/%3E%3C/svg%3E">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <a class="skip-link" href="#main">Skip to content</a>
+
+    <!-- ===================== Navigation ===================== -->
+    <header class="topbar" id="topbar">
+        <a class="brand" href="#home" aria-label="Space Picture Explorer — back to top">
+            <span class="brand-mark" aria-hidden="true"></span>
+            <span class="brand-text">
+                <span class="brand-eyebrow">EARTH &amp; SPACE EXPLORER</span>
+                <span class="brand-name">SPACE PICTURE EXPLORER</span>
+            </span>
+        </a>
+
+        <button type="button" class="nav-toggle" id="nav-toggle" aria-expanded="false" aria-controls="main-nav">
+            <span class="sr-only">Menu</span>
+            <span class="nav-toggle-bar" aria-hidden="true"></span>
+        </button>
+
+        <nav class="main-nav" id="main-nav" aria-label="Main">
+            <a href="#home" class="nav-link" data-section="home">Home</a>
+            <a href="#apod" class="nav-link" data-section="apod">Astronomy Picture</a>
+            <a href="#gallery" class="nav-link" data-section="gallery">Explore Gallery</a>
+            <a href="#favourites" class="nav-link" data-section="favourites">
+                Favourites <span class="nav-count" id="nav-fav-count" aria-label="saved items">0</span>
+            </a>
+        </nav>
+    </header>
+
+    <main id="main">
+        <!-- ===================== Home ===================== -->
+        <section class="hero" id="home" aria-labelledby="hero-title">
+            <div class="hero-inner">
+                <p class="eyebrow">EARTH &amp; SPACE EXPLORER</p>
+                <h1 id="hero-title">SPACE PICTURE EXPLORER</h1>
+                <p class="hero-subtitle">Discover the Universe Through NASA Imagery</p>
+                <p class="hero-text">
+                    Browse NASA's Astronomy Picture of the Day, travel back through its archive, and search
+                    the NASA Image and Video Library. Save the pictures you love.
+                </p>
+                <div class="hero-actions">
+                    <a class="button button-primary" href="#apod">Today's picture</a>
+                    <a class="button button-ghost" href="#gallery">Explore the gallery</a>
+                </div>
+                <ul class="hero-stats" aria-label="Live figures">
+                    <li>
+                        <span class="hero-stat-value" id="stat-apod-total">—</span>
+                        <span class="hero-stat-label">APOD entries in NASA's archive</span>
+                    </li>
+                    <li>
+                        <span class="hero-stat-value" id="stat-apod-latest">—</span>
+                        <span class="hero-stat-label">Latest Astronomy Picture</span>
+                    </li>
+                    <li>
+                        <span class="hero-stat-value" id="stat-favourites">0</span>
+                        <span class="hero-stat-label">Saved favourites</span>
+                    </li>
+                </ul>
+            </div>
+        </section>
+
+        <!-- ===================== APOD ===================== -->
+        <section class="section" id="apod" aria-labelledby="apod-title">
+            <header class="section-head">
+                <div>
+                    <p class="section-kicker">NASA Astronomy Picture of the Day</p>
+                    <h2 id="apod-title">Astronomy Picture</h2>
+                </div>
+                <div class="apod-controls" role="group" aria-label="Choose an Astronomy Picture date">
+                    <button type="button" class="button button-ghost button-small" id="apod-prev" disabled>
+                        <span aria-hidden="true">‹</span> Previous
+                    </button>
+                    <label class="sr-only" for="apod-date">Picture date</label>
+                    <input type="date" id="apod-date" class="date-input" min="1995-06-16" disabled>
+                    <button type="button" class="button button-ghost button-small" id="apod-next" disabled>
+                        Next <span aria-hidden="true">›</span>
+                    </button>
+                    <button type="button" class="button button-ghost button-small" id="apod-latest" disabled>Latest</button>
+                </div>
+            </header>
+
+            <p class="notice" id="apod-notice" role="status" hidden></p>
+
+            <article class="apod-card" id="apod-card" aria-busy="true">
+                <div class="apod-media" id="apod-media">
+                    <div class="media-loading" id="apod-loading">
+                        <span class="spinner" aria-hidden="true"></span>
+                        <span>Loading the Astronomy Picture of the Day…</span>
+                    </div>
+                </div>
+
+                <div class="apod-info">
+                    <div class="apod-meta">
+                        <time class="chip" id="apod-date-label" datetime="">—</time>
+                        <span class="chip chip-type" id="apod-type">—</span>
+                    </div>
+                    <h3 class="apod-title" id="apod-heading">&nbsp;</h3>
+                    <p class="apod-credit" id="apod-credit" hidden></p>
+
+                    <div class="apod-explanation" id="apod-explanation"></div>
+                    <button type="button" class="link-button" id="apod-more" aria-expanded="false" aria-controls="apod-explanation" hidden>Read full explanation</button>
+
+                    <div class="apod-actions">
+                        <button type="button" class="button button-fav" id="apod-fav" aria-pressed="false" disabled>
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.6-9.1C.9 8.6 3 5 6.6 5c2 0 3.4 1.1 4.2 2.3h2.4C14 6.1 15.4 5 17.4 5 21 5 23.1 8.6 21.6 11.9 19.5 16.4 12 21 12 21z"/></svg>
+                            <span class="fav-label">Save to favourites</span>
+                        </button>
+                        <a class="button button-ghost" id="apod-source" href="https://science.nasa.gov/apod/" target="_blank" rel="noopener noreferrer">View on NASA</a>
+                        <a class="button button-ghost" id="apod-hd" href="#" target="_blank" rel="noopener noreferrer" hidden>Full resolution</a>
+                    </div>
+                </div>
+            </article>
+
+            <div class="error-box" id="apod-error" role="alert" hidden>
+                <div>
+                    <h3>The Astronomy Picture couldn't be loaded</h3>
+                    <p id="apod-error-text"></p>
+                </div>
+                <button type="button" class="button button-primary button-small" id="apod-retry">Try again</button>
+            </div>
+        </section>
+
+        <!-- ===================== Gallery ===================== -->
+        <section class="section" id="gallery" aria-labelledby="gallery-title">
+            <header class="section-head">
+                <div>
+                    <p class="section-kicker">NASA Image and Video Library</p>
+                    <h2 id="gallery-title">Explore Gallery</h2>
+                </div>
+            </header>
+
+            <form class="search-bar" id="search-form" role="search" novalidate>
+                <div class="search-field">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.5 3a7.5 7.5 0 0 1 5.9 12.1l4.8 4.8-1.4 1.4-4.8-4.8A7.5 7.5 0 1 1 10.5 3zm0 2a5.5 5.5 0 1 0 0 11 5.5 5.5 0 0 0 0-11z"/></svg>
+                    <label class="sr-only" for="search-input">Search NASA images</label>
+                    <input type="search" id="search-input" placeholder="Search NASA images, e.g. Jupiter, Hubble, Apollo 11" autocomplete="off" maxlength="120">
+                </div>
+                <label class="sr-only" for="media-select">Media type</label>
+                <select id="media-select" class="select">
+                    <option value="image">Images</option>
+                    <option value="video">Videos</option>
+                    <option value="image,video">Images &amp; videos</option>
+                </select>
+                <button type="submit" class="button button-primary" id="search-button">Search</button>
+                <button type="button" class="button button-ghost" id="clear-button">Clear</button>
+            </form>
+
+            <div class="categories" role="group" aria-label="Search categories" id="categories"></div>
+
+            <p class="results-status" id="results-status" role="status" aria-live="polite"></p>
+
+            <div class="card-grid" id="gallery-grid" aria-busy="false"></div>
+
+            <div class="empty-state" id="gallery-empty" hidden>
+                <svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="28" cy="28" r="16"/><path d="M40 40l14 14"/><circle cx="22" cy="24" r="1.5"/><circle cx="33" cy="31" r="1"/></svg>
+                <h3>No NASA images found</h3>
+                <p id="gallery-empty-text">Try a different word or pick a category above.</p>
+            </div>
+
+            <div class="error-box" id="gallery-error" role="alert" hidden>
+                <div>
+                    <h3>The search didn't work</h3>
+                    <p id="gallery-error-text"></p>
+                </div>
+                <button type="button" class="button button-primary button-small" id="gallery-retry">Try again</button>
+            </div>
+
+            <div class="load-more-row">
+                <button type="button" class="button button-ghost" id="load-more" hidden>Load more</button>
+            </div>
+        </section>
+
+        <!-- ===================== Favourites ===================== -->
+        <section class="section" id="favourites" aria-labelledby="favourites-title">
+            <header class="section-head">
+                <div>
+                    <p class="section-kicker">Saved in this browser</p>
+                    <h2 id="favourites-title">Favourites</h2>
+                </div>
+                <button type="button" class="button button-ghost button-small" id="clear-favourites" hidden>Remove all</button>
+            </header>
+
+            <p class="notice" id="favourites-notice" role="status" hidden></p>
+
+            <div class="card-grid" id="favourites-grid"></div>
+
+            <div class="empty-state" id="favourites-empty">
+                <svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 52S14 41 9 30c-3.6-8 1.6-16 9.4-16 4.8 0 8 2.6 9.8 5.4h5.6C35.6 16.6 38.8 14 43.6 14 51.4 14 56.6 22 53 30 48 41 32 52 32 52z"/></svg>
+                <h3>No favourites yet</h3>
+                <p>Use the heart button on any picture to save it here. Favourites stay in this browser after you refresh.</p>
+            </div>
+        </section>
+    </main>
+
+    <!-- ===================== Detail dialog ===================== -->
+    <dialog class="detail" id="detail" aria-labelledby="detail-title">
+        <div class="detail-inner">
+            <button type="button" class="detail-close" id="detail-close" aria-label="Close details">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.4 5 12 10.6 17.6 5 19 6.4 13.4 12 19 17.6 17.6 19 12 13.4 6.4 19 5 17.6 10.6 12 5 6.4z"/></svg>
+            </button>
+
+            <div class="detail-media" id="detail-media"></div>
+
+            <div class="detail-body">
+                <div class="detail-nav" id="detail-nav">
+                    <button type="button" class="icon-button" id="detail-prev" aria-label="Previous result">‹</button>
+                    <span id="detail-position"></span>
+                    <button type="button" class="icon-button" id="detail-next" aria-label="Next result">›</button>
+                </div>
+
+                <span class="chip chip-type" id="detail-type"></span>
+                <h2 class="detail-title" id="detail-title"></h2>
+
+                <dl class="detail-facts">
+                    <div><dt>Date created</dt><dd id="detail-date">—</dd></div>
+                    <div><dt>Creator</dt><dd id="detail-creator">—</dd></div>
+                    <div><dt>NASA centre</dt><dd id="detail-center">—</dd></div>
+                    <div><dt>NASA ID</dt><dd id="detail-id">—</dd></div>
+                </dl>
+
+                <div class="detail-description" id="detail-description"></div>
+                <p class="detail-keywords" id="detail-keywords"></p>
+
+                <div class="detail-actions">
+                    <button type="button" class="button button-fav" id="detail-fav" aria-pressed="false">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.6-9.1C.9 8.6 3 5 6.6 5c2 0 3.4 1.1 4.2 2.3h2.4C14 6.1 15.4 5 17.4 5 21 5 23.1 8.6 21.6 11.9 19.5 16.4 12 21 12 21z"/></svg>
+                        <span class="fav-label">Save to favourites</span>
+                    </button>
+                    <a class="button button-ghost" id="detail-source" href="#" target="_blank" rel="noopener noreferrer">View on NASA</a>
+                    <a class="button button-ghost" id="detail-original" href="#" target="_blank" rel="noopener noreferrer" hidden>Original file</a>
+                </div>
+            </div>
+        </div>
+    </dialog>
+
+    <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+    <!-- ===================== Footer ===================== -->
+    <footer class="footer">
+        <div class="footer-inner">
+            <div>
+                <p class="footer-brand">EARTH &amp; SPACE EXPLORER</p>
+                <p>
+                    Images, videos and descriptions are retrieved live from public NASA sources.
+                    Credits and copyright notices are shown as NASA provides them; many APOD images belong to
+                    their photographers and are not public domain.
+                </p>
+                <p class="footer-disclaimer">
+                    This is an independent portfolio project. It is not affiliated with or endorsed by NASA.
+                </p>
+            </div>
+            <ul class="footer-links">
+                <li><a href="https://science.nasa.gov/apod/" target="_blank" rel="noopener noreferrer">NASA Astronomy Picture of the Day</a></li>
+                <li><a href="https://images.nasa.gov/" target="_blank" rel="noopener noreferrer">NASA Image and Video Library</a></li>
+                <li><a href="https://www.nasa.gov/nasa-brand-center/images-and-media/" target="_blank" rel="noopener noreferrer">NASA media usage guidelines</a></li>
+            </ul>
+        </div>
+    </footer>
+
+    <script src="script.js"></script>
+</body>
+</html>

@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Monitor wildfires, severe storms, volcanoes and other natural events worldwide using NASA EONET data.">
+
+    <title>Wildfire &amp; Storm Map | Earth &amp; Space Explorer</title>
+
+    <!-- Leaflet 1.9.4 (map library) with Subresource Integrity -->
+    <link rel="stylesheet"
+          href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+          integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
+          crossorigin="">
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+    <a class="skip-link" href="#map-section">Skip to map</a>
+
+    <!-- ============ Header & navigation ============ -->
+    <header class="topbar">
+        <div class="brand">
+            <span class="brand-mark" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8">
+                    <circle cx="12" cy="12" r="9"/>
+                    <path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/>
+                </svg>
+            </span>
+            <div>
+                <h1>EARTH &amp; SPACE EXPLORER</h1>
+                <p>Global Natural Events Monitoring</p>
+            </div>
+        </div>
+
+        <button type="button" id="nav-toggle" class="nav-toggle" aria-expanded="false" aria-controls="main-nav">
+            <span class="visually-hidden">Toggle navigation</span>
+            <span class="nav-toggle-bar" aria-hidden="true"></span>
+        </button>
+
+        <nav id="main-nav" class="main-nav" aria-label="Main">
+            <ul>
+                <li><a href="#overview">Overview</a></li>
+                <li><a href="#map-section">Map</a></li>
+                <li><a href="#event-list-panel">Events</a></li>
+                <li><a href="#about">About the data</a></li>
+            </ul>
+
+            <div class="topbar-status">
+                <span id="data-status" class="status-pill" data-state="loading">
+                    <span class="status-dot" aria-hidden="true"></span>
+                    <span id="data-status-text">CONNECTING TO NASA EONET</span>
+                </span>
+                <span class="updated">
+                    Last updated: <time id="last-updated">—</time>
+                </span>
+                <button type="button" id="refresh-button" class="button button-primary">
+                    <svg class="refresh-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                        <path d="M20 12a8 8 0 1 1-2.34-5.66M20 4v5h-5"/>
+                    </svg>
+                    Refresh data
+                </button>
+            </div>
+        </nav>
+    </header>
+
+    <main class="layout">
+
+        <!-- ============ Statistics ============ -->
+        <section id="overview" class="stats" aria-label="Event statistics">
+            <article class="stat-card">
+                <div class="stat-top">
+                    <span class="stat-icon" data-category="total" aria-hidden="true"></span>
+                    <h2>Total natural events</h2>
+                </div>
+                <p id="stat-total" class="stat-value">--</p>
+                <p id="stat-total-note" class="stat-note">In the loaded dataset</p>
+                <p id="stat-total-sub" class="stat-sub"></p>
+            </article>
+            <article class="stat-card" style="--card-color: var(--cat-wildfires)">
+                <div class="stat-top">
+                    <span class="stat-icon" data-category="wildfires" aria-hidden="true"></span>
+                    <h2>Active wildfires</h2>
+                </div>
+                <p id="stat-wildfires" class="stat-value">--</p>
+                <p class="stat-note">Open events · <code>wildfires</code></p>
+                <p id="stat-wildfires-sub" class="stat-sub"></p>
+            </article>
+            <article class="stat-card" style="--card-color: var(--cat-severeStorms)">
+                <div class="stat-top">
+                    <span class="stat-icon" data-category="severeStorms" aria-hidden="true"></span>
+                    <h2>Active storms</h2>
+                </div>
+                <p id="stat-storms" class="stat-value">--</p>
+                <p class="stat-note">Open events · <code>severeStorms</code></p>
+                <p id="stat-storms-sub" class="stat-sub"></p>
+            </article>
+            <article class="stat-card" style="--card-color: var(--cat-volcanoes)">
+                <div class="stat-top">
+                    <span class="stat-icon" data-category="volcanoes" aria-hidden="true"></span>
+                    <h2>Active volcanoes</h2>
+                </div>
+                <p id="stat-volcanoes" class="stat-value">--</p>
+                <p class="stat-note">Open events · <code>volcanoes</code></p>
+                <p id="stat-volcanoes-sub" class="stat-sub"></p>
+            </article>
+        </section>
+
+        <div class="workspace">
+
+            <!-- ============ Sidebar: filters + event list ============ -->
+            <aside class="sidebar" aria-label="Filters and events">
+
+                <section class="panel" aria-labelledby="filters-title">
+                    <div class="panel-header">
+                        <h2 id="filters-title">Filters</h2>
+                        <button type="button" id="clear-filters" class="button button-ghost">Clear filters</button>
+                    </div>
+
+                    <div class="field">
+                        <label for="search-input">Search events by name</label>
+                        <input type="search" id="search-input" placeholder="e.g. Etna, Cyclone, Texas" autocomplete="off">
+                    </div>
+
+                    <div class="field-row">
+                        <div class="field">
+                            <label for="status-select">Status</label>
+                            <select id="status-select">
+                                <option value="open" selected>Open (active)</option>
+                                <option value="closed">Closed</option>
+                                <option value="all">All</option>
+                            </select>
+                        </div>
+
+                        <div class="field">
+                            <label for="period-select">Date range</label>
+                            <select id="period-select">
+                                <option value="" selected>Any date</option>
+                                <option value="7">Last 7 days</option>
+                                <option value="30">Last 30 days</option>
+                                <option value="90">Last 90 days</option>
+                            </select>
+                        </div>
+                    </div>
+                    <p id="period-hint" class="hint">Status and date range reload data from NASA.</p>
+
+                    <fieldset class="category-filter">
+                        <legend>Categories</legend>
+                        <div id="category-list" class="category-list">
+                            <p class="hint">Loading categories…</p>
+                        </div>
+                    </fieldset>
+                </section>
+
+                <section id="event-list-panel" class="panel panel-list" aria-labelledby="list-title">
+                    <div class="panel-header">
+                        <h2 id="list-title">Events</h2>
+                        <span id="list-count" class="count-badge" aria-live="polite">0</span>
+                    </div>
+                    <ul id="event-list" class="event-list" aria-label="Filtered events, most recent first"></ul>
+                    <p id="list-note" class="hint" hidden></p>
+                </section>
+            </aside>
+
+            <!-- ============ Map ============ -->
+            <section id="map-section" class="map-panel" aria-label="World map of natural events">
+                <div id="map" class="map" role="region" aria-label="Interactive map. Use the event list to reach events by keyboard."></div>
+
+                <div id="map-loading" class="map-overlay" role="status">
+                    <div class="radar" aria-hidden="true">
+                        <span class="radar-sweep"></span>
+                        <span class="radar-ring"></span>
+                        <span class="radar-blip"></span>
+                    </div>
+                    <p>Loading events from NASA EONET…</p>
+                    <p class="hint">EONET can take 10–20 seconds to respond.</p>
+                </div>
+
+                <div id="map-error" class="map-overlay map-overlay-error" role="alert" hidden>
+                    <p id="map-error-text"></p>
+                    <button type="button" id="retry-button" class="button button-primary">Try again</button>
+                </div>
+
+                <div id="map-empty" class="map-banner" role="status" hidden>
+                    No events match the current filters.
+                </div>
+
+                <div class="map-legend" aria-label="Map legend">
+                    <ul id="map-legend-list"></ul>
+                    <p class="legend-note"><span class="legend-ring" aria-hidden="true"></span>Ringed = several events at one location</p>
+                </div>
+
+                <p id="map-note" class="map-note" hidden></p>
+            </section>
+
+            <!-- ============ Event details ============ -->
+            <aside id="details-panel" class="details-panel" aria-labelledby="details-title" tabindex="-1">
+                <div class="panel-header">
+                    <h2 id="details-title">Event details</h2>
+                    <button type="button" id="details-close" class="button button-ghost" hidden>Close</button>
+                </div>
+
+                <div id="details-empty" class="details-empty">
+                    <svg class="empty-icon" viewBox="0 0 48 48" width="48" height="48" fill="none" aria-hidden="true">
+                        <circle cx="24" cy="24" r="17" stroke="currentColor" stroke-width="1.6" opacity="0.5"/>
+                        <circle cx="24" cy="24" r="9" stroke="currentColor" stroke-width="1.6" opacity="0.75"/>
+                        <circle cx="24" cy="24" r="3" fill="currentColor"/>
+                        <path d="M24 3v6M24 39v6M3 24h6M39 24h6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+                    </svg>
+                    <p class="empty-title">No event selected</p>
+                    <p>Select a marker on the map or an event from the list to see its details.</p>
+                    <ul class="empty-tips">
+                        <li><span class="tip-ring" aria-hidden="true"></span>White ring: several events share a location</li>
+                        <li><span class="tip-pulse" aria-hidden="true"></span>Pulse: open storms, volcanoes and other rarer events</li>
+                    </ul>
+                </div>
+
+                <div id="details-content" hidden>
+                    <div id="detail-hero" class="detail-hero">
+                        <span id="detail-category" class="category-chip"></span>
+                        <h3 id="detail-title" class="detail-title"></h3>
+                        <p id="detail-relative" class="detail-relative"></p>
+                        <div class="detail-actions">
+                            <button type="button" id="detail-zoom" class="button button-ghost button-small">Zoom to event</button>
+                            <button type="button" id="detail-copy" class="button button-ghost button-small">Copy coordinates</button>
+                        </div>
+                    </div>
+
+                    <dl class="detail-grid">
+                        <div>
+                            <dt>Status</dt>
+                            <dd id="detail-status"></dd>
+                        </div>
+                        <div>
+                            <dt>Latest date</dt>
+                            <dd id="detail-date"></dd>
+                        </div>
+                        <div>
+                            <dt>Coordinates</dt>
+                            <dd id="detail-coords"></dd>
+                        </div>
+                        <div>
+                            <dt>Magnitude</dt>
+                            <dd id="detail-magnitude"></dd>
+                        </div>
+                        <div>
+                            <dt>Observations</dt>
+                            <dd id="detail-points"></dd>
+                        </div>
+                        <div>
+                            <dt>EONET ID</dt>
+                            <dd id="detail-id"></dd>
+                        </div>
+                    </dl>
+
+                    <p id="detail-description" class="detail-description" hidden></p>
+
+                    <h4 class="detail-subtitle">Sources</h4>
+                    <ul id="detail-sources" class="detail-sources"></ul>
+
+                    <a id="detail-eonet-link" class="button button-ghost detail-eonet" target="_blank" rel="noopener noreferrer">
+                        View NASA EONET record
+                    </a>
+                </div>
+            </aside>
+        </div>
+
+        <!-- ============ About ============ -->
+        <section id="about" class="about" aria-labelledby="about-title">
+            <h2 id="about-title">About the data</h2>
+            <p>
+                Events come from NASA's <strong>Earth Observatory Natural Event Tracker (EONET) v3</strong>,
+                which collects natural events reported by sources such as IRWIN, GDACS, JTWC and the
+                Smithsonian Global Volcanism Program. An event is <em>open</em> while it is ongoing and
+                <em>closed</em> once it has ended. Markers show each event's most recent reported position;
+                events with several observations (such as storm tracks) show their path when selected.
+            </p>
+        </section>
+    </main>
+
+    <footer class="footer">
+        <p>
+            Data: <a href="https://eonet.gsfc.nasa.gov/" target="_blank" rel="noopener noreferrer">NASA EONET</a> ·
+            Map: <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap contributors</a> ·
+            <a href="https://leafletjs.com/" target="_blank" rel="noopener noreferrer">Leaflet</a>
+        </p>
+        <p>Earth &amp; Space Explorer © 2026</p>
+    </footer>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+            integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
+            crossorigin=""></script>
+    <script src="script.js"></script>
+</body>
+</html>

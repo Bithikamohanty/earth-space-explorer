@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Track near-Earth asteroid close approaches using live data from NASA's NeoWs API.">
+
+    <title>Asteroid Tracker | Earth & Space Explorer</title>
+
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+    <a class="skip-link" href="#main-content">Skip to main content</a>
+
+    <header class="header">
+        <div class="brand">
+            <span class="brand-icon" aria-hidden="true">☄️</span>
+            <div>
+                <h1>Asteroid Tracker</h1>
+                <p>NASA Near Earth Object Explorer</p>
+            </div>
+        </div>
+
+        <span id="data-status" class="live-status" data-state="loading">
+            <span class="live-dot" aria-hidden="true"></span>
+            <span id="data-status-text">CONNECTING TO NASA</span>
+        </span>
+    </header>
+
+    <main id="main-content" class="container">
+
+        <section class="hero" aria-labelledby="hero-title">
+            <p class="eyebrow">EARTH &amp; SPACE EXPLORER</p>
+
+            <h2 id="hero-title">Tracking Earth's<br>Cosmic Neighbours.</h2>
+
+            <p>
+                Explore asteroids approaching Earth,
+                their velocity, estimated size and
+                closest approach distance.
+            </p>
+
+            <form id="date-form" class="date-form" novalidate>
+                <div class="field">
+                    <label for="start-date">Start date</label>
+                    <input type="date" id="start-date" name="start-date" required>
+                </div>
+
+                <div class="field">
+                    <label for="end-date">End date <span class="hint">(max 7 days)</span></label>
+                    <input type="date" id="end-date" name="end-date" required>
+                </div>
+
+                <button type="submit" id="load-button" class="button">Load asteroids</button>
+            </form>
+
+            <div class="presets" role="group" aria-label="Quick date ranges">
+                <button type="button" class="chip" data-preset="today">Today</button>
+                <button type="button" class="chip" data-preset="next7">Next 7 days</button>
+                <button type="button" class="chip" data-preset="last7">Last 7 days</button>
+            </div>
+
+            <p id="date-range" class="date-range" aria-live="polite">
+                Loading date range...
+            </p>
+        </section>
+
+        <section class="stats-grid" aria-label="Summary statistics">
+
+            <article class="stat-card">
+                <p>Total Asteroids</p>
+                <h3 id="total-count" class="stat-value">--</h3>
+                <span>Close approaches in range</span>
+            </article>
+
+            <article class="stat-card">
+                <p>Potentially Hazardous</p>
+                <h3 id="hazard-count" class="stat-value stat-hazard">--</h3>
+                <span id="hazard-detail">NASA hazard classification</span>
+            </article>
+
+            <article class="stat-card">
+                <p>Closest Approach</p>
+                <h3 id="closest-distance" class="stat-value">--</h3>
+                <span id="closest-detail">Distance in lunar distances (LD)</span>
+                <span id="closest-context" class="stat-context"></span>
+            </article>
+
+            <article class="stat-card">
+                <p>Largest Asteroid</p>
+                <h3 id="largest-size" class="stat-value">--</h3>
+                <span id="largest-detail">Max. estimated diameter in km</span>
+                <span id="largest-context" class="stat-context"></span>
+            </article>
+
+        </section>
+
+        <section class="insights" aria-labelledby="insights-title">
+            <h2 id="insights-title" class="visually-hidden">Insights</h2>
+
+            <article class="chart-card">
+                <header class="chart-header">
+                    <div>
+                        <h3>Flybys per day</h3>
+                        <p>Close approaches on each date in the range</p>
+                    </div>
+                    <ul class="legend" aria-label="Legend">
+                        <li><span class="legend-key key-safe" aria-hidden="true"></span>Not hazardous</li>
+                        <li><span class="legend-key key-hazard" aria-hidden="true"></span>Hazardous</li>
+                    </ul>
+                </header>
+                <div id="daily-chart" class="daily-chart" role="list" aria-label="Asteroid flybys per day">
+                    <p class="chart-empty">Waiting for data…</p>
+                </div>
+            </article>
+
+            <article class="chart-card">
+                <header class="chart-header">
+                    <div>
+                        <h3>Closest flybys</h3>
+                        <p>Miss distance in lunar distances (1 LD = Earth–Moon, 384,400 km)</p>
+                    </div>
+                    <ul class="legend" aria-label="Legend">
+                        <li><span class="legend-key key-safe" aria-hidden="true"></span>Not hazardous</li>
+                        <li><span class="legend-key key-hazard" aria-hidden="true"></span>Hazardous</li>
+                    </ul>
+                </header>
+                <div id="closest-chart" class="closest-chart" role="list" aria-label="Eight closest asteroid flybys">
+                    <p class="chart-empty">Waiting for data…</p>
+                </div>
+            </article>
+        </section>
+
+        <section class="data-section" aria-labelledby="table-title">
+
+            <div class="section-heading">
+                <div>
+                    <p class="eyebrow">LIVE DATA</p>
+                    <h2 id="table-title">Upcoming Asteroids</h2>
+                </div>
+
+                <div class="result-meta">
+                    <span id="result-count" aria-live="polite">Loading...</span>
+                    <span id="updated-at" class="updated-at"></span>
+                </div>
+            </div>
+
+            <div class="filters" role="search">
+
+                <div class="field field-grow">
+                    <label for="search-input" class="visually-hidden">Search asteroids by name or ID</label>
+                    <input
+                        type="search"
+                        id="search-input"
+                        placeholder="Search by name or ID..."
+                        autocomplete="off"
+                    >
+                </div>
+
+                <div class="field">
+                    <label for="sort-select" class="visually-hidden">Sort asteroids</label>
+                    <select id="sort-select">
+                        <option value="date">Sort by date (earliest)</option>
+                        <option value="distance">Sort by distance (closest)</option>
+                        <option value="size">Sort by size (largest)</option>
+                        <option value="velocity">Sort by velocity (fastest)</option>
+                        <option value="name">Sort by name (A–Z)</option>
+                    </select>
+                </div>
+
+                <label class="hazard-filter" for="hazard-filter">
+                    <input type="checkbox" id="hazard-filter">
+                    Hazardous only
+                </label>
+
+            </div>
+
+            <div id="loading" class="message" role="status">
+                <span class="spinner" aria-hidden="true"></span>
+                Fetching asteroid data from NASA...
+            </div>
+
+            <div id="error-message" class="message error" role="alert" hidden>
+                <p id="error-text"></p>
+                <button type="button" id="retry-button" class="button button-secondary">Try again</button>
+            </div>
+
+            <p id="empty-message" class="message" hidden>
+                No asteroids match your search or filter.
+            </p>
+
+            <div class="table-wrapper" id="table-wrapper" hidden>
+
+                <table>
+                    <caption class="visually-hidden">
+                        Near-Earth asteroid close approaches from NASA NeoWs
+                    </caption>
+                    <thead>
+                        <tr>
+                            <th scope="col" data-sort="name"><button type="button" class="sort-button">Asteroid<span class="sort-icon" aria-hidden="true"></span></button></th>
+                            <th scope="col" data-sort="date"><button type="button" class="sort-button">Approach Date<span class="sort-icon" aria-hidden="true"></span></button></th>
+                            <th scope="col" data-sort="size"><button type="button" class="sort-button">Size (km)<span class="sort-icon" aria-hidden="true"></span></button></th>
+                            <th scope="col" data-sort="velocity"><button type="button" class="sort-button">Velocity (km/h)<span class="sort-icon" aria-hidden="true"></span></button></th>
+                            <th scope="col" data-sort="distance"><button type="button" class="sort-button">Distance (km)<span class="sort-icon" aria-hidden="true"></span></button></th>
+                            <th scope="col">Status</th>
+                        </tr>
+                    </thead>
+
+                    <tbody id="asteroid-table">
+                    </tbody>
+                </table>
+
+            </div>
+
+        </section>
+
+    </main>
+
+    <div id="chart-tooltip" class="chart-tooltip" role="tooltip" hidden></div>
+
+    <footer>
+        <p>Data provided by <a href="https://api.nasa.gov/" target="_blank" rel="noopener noreferrer">NASA NeoWs API</a></p>
+        <p>Earth &amp; Space Explorer © 2026</p>
+    </footer>
+
+    <script src="script.js"></script>
+
+</body>
+</html>
